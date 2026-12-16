@@ -1,10 +1,8 @@
-﻿using EcoRutas.Web.Models;
+﻿using EcoRutas.Data.Context;
 using Microsoft.AspNet.Identity;
-using Microsoft.AspNet.Identity.Owin;
 using Microsoft.Owin;
 using Microsoft.Owin.Security.Cookies;
 using Owin;
-using EcoRutas.Data.Context;
 
 [assembly: OwinStartup(typeof(EcoRutas.Web.Startup))]
 
@@ -20,22 +18,26 @@ namespace EcoRutas.Web
         public void ConfigureAuth(IAppBuilder app)
         {
             app.CreatePerOwinContext(EcoRutasContext.Create);
+            app.CreatePerOwinContext<ApplicationUserManager>(ApplicationUserManager.Create);
 
-            app.CreatePerOwinContext<ApplicationUserManager>(
-                ApplicationUserManager.Create);
-
-            app.UseCookieAuthentication(
-                new CookieAuthenticationOptions
+            app.UseCookieAuthentication(new CookieAuthenticationOptions
+            {
+                AuthenticationType = DefaultAuthenticationTypes.ApplicationCookie,
+                LoginPath = new PathString("/Account/Login"),
+                CookieHttpOnly = true,
+                SlidingExpiration = true,
+                Provider = new CookieAuthenticationProvider
                 {
-                    AuthenticationType =
-                        DefaultAuthenticationTypes.ApplicationCookie,
-
-                    LoginPath = new PathString("/Account/Login"),
-
-                    CookieHttpOnly = true,
-
-                    SlidingExpiration = true
-                });
+                    // En /api no se redirige al login: se responde 401.
+                    OnApplyRedirect = ctx =>
+                    {
+                        if (!ctx.Request.Path.StartsWithSegments(new PathString("/api")))
+                        {
+                            ctx.Response.Redirect(ctx.RedirectUri);
+                        }
+                    }
+                }
+            });
         }
     }
 }

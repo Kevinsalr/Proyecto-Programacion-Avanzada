@@ -1,5 +1,4 @@
-using System;
-using System.Web;
+using System.Web.Http;
 using System.Web.Mvc;
 using System.Web.Optimization;
 using System.Web.Routing;
@@ -13,14 +12,12 @@ namespace EcoRutas.Web
         {
             AreaRegistration.RegisterAllAreas();
 
-            FilterConfig.RegisterGlobalFilters(
-                GlobalFilters.Filters);
+            // La Web API se registra antes que las rutas MVC.
+            GlobalConfiguration.Configure(WebApiConfig.Register);
 
-            RouteConfig.RegisterRoutes(
-                RouteTable.Routes);
-
-            BundleConfig.RegisterBundles(
-                BundleTable.Bundles);
+            FilterConfig.RegisterGlobalFilters(GlobalFilters.Filters);
+            RouteConfig.RegisterRoutes(RouteTable.Routes);
+            BundleConfig.RegisterBundles(BundleTable.Bundles);
 
             // Crear los roles iniciales del sistema.
             RoleConfig.CrearRoles();
