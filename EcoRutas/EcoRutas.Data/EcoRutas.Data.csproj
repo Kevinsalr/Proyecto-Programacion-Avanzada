@@ -85,6 +85,21 @@
       <DependentUpon>202611182342077_Inicial.cs</DependentUpon>
     </EmbeddedResource>
   </ItemGroup>
+  <ItemGroup />
+  <ItemGroup>
+    <EmbeddedResource Include="Seed\Imagenes\tour-001-1.png" />
+    <EmbeddedResource Include="Seed\Imagenes\tour-001-2.png" />
+    <EmbeddedResource Include="Seed\Imagenes\tour-001-3.png" />
+    <EmbeddedResource Include="Seed\Imagenes\tour-002-1.png" />
+    <EmbeddedResource Include="Seed\Imagenes\tour-002-2.png" />
+    <EmbeddedResource Include="Seed\Imagenes\tour-002-3.png" />
+    <EmbeddedResource Include="Seed\Imagenes\tour-003-1.png" />
+    <EmbeddedResource Include="Seed\Imagenes\tour-003-2.png" />
+    <EmbeddedResource Include="Seed\Imagenes\tour-003-3.png" />
+    <EmbeddedResource Include="Seed\Imagenes\tour-004-1.png" />
+    <EmbeddedResource Include="Seed\Imagenes\tour-004-2.png" />
+    <EmbeddedResource Include="Seed\Imagenes\tour-004-3.png" />
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
     <PropertyGroup>

@@ -13,6 +13,7 @@ namespace EcoRutas.Web
             config.Filters.Add(new ApiExceptionFilter());
             config.Filters.Add(new ValidarAntiForgeryApiFilter());
             config.Filters.Add(new ValidarModeloFilter());
+            config.Filters.Add(new ApiAuthorizeAttribute());
 
             // La API responde solo JSON, en camelCase.
             config.Formatters.Remove(config.Formatters.XmlFormatter);

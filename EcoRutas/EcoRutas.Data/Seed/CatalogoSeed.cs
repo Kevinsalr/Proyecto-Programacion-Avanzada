@@ -1,9 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Drawing;
-using System.Drawing.Drawing2D;
-using System.Drawing.Imaging;
-using System.Drawing.Text;
 using System.IO;
 using System.Linq;
 using EcoRutas.Data.Context;
@@ -12,7 +8,7 @@ using EcoRutas.Data.Entities;
 namespace EcoRutas.Data.Seed
 {
     // Datos iniciales del catálogo: tours con 3 imágenes y salidas pasadas, del día y futuras.
-    // Se puede ejecutar varias veces: si un tour (por código) ya existe, no se vuelve a crear.
+    // Las imágenes salen de los archivos embebidos en Seed/Imagenes (tour-001-1.jpg o .png, etc.).
     public static class CatalogoSeed
     {
         private const string RolGuia = "Guia";
@@ -40,7 +36,7 @@ namespace EcoRutas.Data.Seed
                 DuracionMinutos = 180,
                 PuntoEncuentro = "Entrada principal del Parque Nacional Volcán Arenal, La Fortuna",
                 Activo = true
-            }, Color.FromArgb(46, 125, 50), 9, 45m, 12, guia1, guia2);
+            }, 9, 45m, 12, guia1, guia2);
 
             CrearTour(context, new Tour
             {
@@ -53,7 +49,7 @@ namespace EcoRutas.Data.Seed
                 DuracionMinutos = 120,
                 PuntoEncuentro = "Recepción de la Reserva Santa Elena, Monteverde",
                 Activo = true
-            }, Color.FromArgb(0, 105, 92), 15, 60m, 10, guia2, guia1);
+            }, 15, 60m, 10, guia2, guia1);
 
             CrearTour(context, new Tour
             {
@@ -66,7 +62,7 @@ namespace EcoRutas.Data.Seed
                 DuracionMinutos = 150,
                 PuntoEncuentro = "Puesto de ingreso del Parque Nacional Carara, Tárcoles",
                 Activo = true
-            }, Color.FromArgb(230, 81, 0), 6, 35m, 8, guia1, guia2);
+            }, 6, 35m, 8, guia1, guia2);
 
             CrearTour(context, new Tour
             {
@@ -79,7 +75,7 @@ namespace EcoRutas.Data.Seed
                 DuracionMinutos = 300,
                 PuntoEncuentro = "Punto de embarque en Tres Equis, Turrialba",
                 Activo = true
-            }, Color.FromArgb(21, 101, 192), 7, 95m, 14, guia2, guia1);
+            }, 7, 95m, 14, guia2, guia1);
 
             context.SaveChanges();
         }
@@ -100,23 +96,19 @@ namespace EcoRutas.Data.Seed
                 .ToList();
         }
 
-        // Agrega el tour con sus imágenes y salidas. Las salidas alternan entre los dos guías.
-        private static void CrearTour(EcoRutasContext context, Tour tour, Color color, int hora,
+        // Si el tour ya existe solo se actualizan sus imágenes; si no, se crea con imágenes y salidas.
+        private static void CrearTour(EcoRutasContext context, Tour tour, int hora,
             decimal precio, int cupoMax, string guiaA, string guiaB)
         {
-            if (context.Tours.Any(t => t.Codigo == tour.Codigo)) return;
-
-            for (var i = 1; i <= ImagenesPorTour; i++)
+            var existente = context.Tours.FirstOrDefault(t => t.Codigo == tour.Codigo);
+            if (existente != null)
             {
-                tour.Imagenes.Add(new Imagen
-                {
-                    NombreArchivo = tour.Codigo.ToLower() + "-" + i + ".jpg",
-                    TipoContenido = "image/jpeg",
-                    Contenido = GenerarImagen(tour.Nombre,
-                        tour.Categoria + " · Foto " + i + " de " + ImagenesPorTour, color, i),
-                    Orden = i
-                });
+                ActualizarImagenes(context, existente);
+                return;
             }
+
+            foreach (var imagen in LeerImagenes(tour.Codigo))
+                tour.Imagenes.Add(imagen);
 
             var hoy = DateTime.Today;
             for (var i = 0; i < DiasSalidas.Length; i++)
@@ -136,72 +128,63 @@ namespace EcoRutas.Data.Seed
             context.Tours.Add(tour);
         }
 
-        // Genera una imagen JPG de 800x500 con el color del tour, un paisaje simple y el nombre.
-        private static byte[] GenerarImagen(string titulo, string detalle, Color color, int numero)
+        // Cambia las imágenes de un tour ya sembrado por las embebidas (solo si son distintas).
+        private static void ActualizarImagenes(EcoRutasContext context, Tour tour)
         {
-            const int ancho = 800;
-            const int alto = 500;
+            var nuevas = LeerImagenes(tour.Codigo);
+            if (nuevas.Count == 0) return;   // no hay archivos embebidos: no se toca nada
 
-            using (var imagen = new Bitmap(ancho, alto))
-            using (var g = Graphics.FromImage(imagen))
+            var actuales = context.Imagenes
+                .Where(i => i.TourId == tour.Id)
+                .OrderBy(i => i.Orden)
+                .ToList();
+
+            var iguales = actuales.Count == nuevas.Count &&
+                actuales.Zip(nuevas, (a, n) =>
+                    a.NombreArchivo == n.NombreArchivo &&
+                    a.Contenido.Length == n.Contenido.Length).All(x => x);
+            if (iguales) return;
+
+            context.Imagenes.RemoveRange(actuales);
+            foreach (var imagen in nuevas)
             {
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                g.TextRenderingHint = TextRenderingHint.AntiAlias;
-
-                // Fondo degradado; cada foto del tour cambia la dirección del degradado.
-                var area = new Rectangle(0, 0, ancho, alto);
-                var direccion = (LinearGradientMode)(numero % 4);
-                using (var fondo = new LinearGradientBrush(area, Aclarar(color), color, direccion))
-                    g.FillRectangle(fondo, area);
-
-                // Siluetas de montañas.
-                var desplazamiento = numero * 120;
-                using (var lejos = new SolidBrush(Color.FromArgb(60, 0, 0, 0)))
-                    g.FillPolygon(lejos, new[]
-                    {
-                        new Point(desplazamiento - 100, alto),
-                        new Point(desplazamiento + 250, 230),
-                        new Point(desplazamiento + 600, alto)
-                    });
-                using (var cerca = new SolidBrush(Color.FromArgb(90, 0, 0, 0)))
-                    g.FillPolygon(cerca, new[]
-                    {
-                        new Point(0, alto),
-                        new Point(0, 380),
-                        new Point(300, 300),
-                        new Point(ancho, 400),
-                        new Point(ancho, alto)
-                    });
-
-                using (var formato = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                using (var fuenteTitulo = new Font("Segoe UI", 34, FontStyle.Bold))
-                using (var fuenteDetalle = new Font("Segoe UI", 18))
-                using (var sombra = new SolidBrush(Color.FromArgb(120, 0, 0, 0)))
-                {
-                    var zonaTitulo = new RectangleF(40, 110, ancho - 80, 130);
-                    var zonaSombra = zonaTitulo;
-                    zonaSombra.Offset(2, 2);
-                    var zonaDetalle = new RectangleF(40, 240, ancho - 80, 50);
-
-                    g.DrawString(titulo, fuenteTitulo, sombra, zonaSombra, formato);
-                    g.DrawString(titulo, fuenteTitulo, Brushes.White, zonaTitulo, formato);
-                    g.DrawString(detalle, fuenteDetalle, Brushes.White, zonaDetalle, formato);
-                }
-
-                using (var memoria = new MemoryStream())
-                {
-                    imagen.Save(memoria, ImageFormat.Jpeg);
-                    return memoria.ToArray();
-                }
+                imagen.TourId = tour.Id;
+                context.Imagenes.Add(imagen);
             }
         }
 
-        private static Color Aclarar(Color color)
+        // Lee tour-00X-1/2/3 (.jpg o .png) desde los recursos embebidos del proyecto.
+        private static List<Imagen> LeerImagenes(string codigoTour)
         {
-            return Color.FromArgb(
-                color.R + (255 - color.R) / 2,
-                color.G + (255 - color.G) / 2,
-                color.B + (255 - color.B) / 2);
+            var lista = new List<Imagen>();
+            var ensamblado = typeof(CatalogoSeed).Assembly;
+            var recursos = ensamblado.GetManifestResourceNames();
+
+            for (var i = 1; i <= ImagenesPorTour; i++)
+            {
+                foreach (var ext in new[] { "jpg", "png" })
+                {
+                    var nombre = codigoTour.ToLower() + "-" + i + "." + ext;
+                    var recurso = recursos.FirstOrDefault(n =>
+                        n.EndsWith("." + nombre, StringComparison.OrdinalIgnoreCase));
+                    if (recurso == null) continue;
+
+                    using (var flujo = ensamblado.GetManifestResourceStream(recurso))
+                    using (var memoria = new MemoryStream())
+                    {
+                        flujo.CopyTo(memoria);
+                        lista.Add(new Imagen
+                        {
+                            NombreArchivo = nombre,
+                            TipoContenido = ext == "png" ? "image/png" : "image/jpeg",
+                            Contenido = memoria.ToArray(),
+                            Orden = i
+                        });
+                    }
+                    break;
+                }
+            }
+            return lista;
         }
     }
 }
