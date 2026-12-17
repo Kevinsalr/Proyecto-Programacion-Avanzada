@@ -26,7 +26,6 @@ namespace EcoRutas.Service.Implementaciones
         }
 
         // ---------- Consultas ----------
-
         public IList<ReservaDto> ListarPorAsociado(string asociadoId)
         {
             var ahora = DateTime.Now;
@@ -107,12 +106,10 @@ namespace EcoRutas.Service.Implementaciones
                     var ahora = DateTime.Now;
 
                     if (salida.ListaCerrada)
-                        throw new ValidacionException("La lista de pasajeros de esta salida ya fue cerrada.");
+                        throw new ConflictoException("La lista de pasajeros de esta salida ya fue cerrada.");
 
-                    // Regla: solo se puede cancelar con al menos 48 horas de anticipación.
                     if (!CumpleAnticipacion(salida.FechaHora, ahora))
-                        throw new ValidacionException(
-                            "Solo se puede cancelar hasta " + HorasMinimasCancelacion + " horas antes de la salida.");
+                        throw new ConflictoException("Solo se puede cancelar hasta " + HorasMinimasCancelacion + " horas antes de la salida.");
 
                     detalle.Estado = EstadoDetalle.Cancelada;
                     detalle.FechaCancelacion = ahora;
@@ -240,20 +237,19 @@ namespace EcoRutas.Service.Implementaciones
                     .GroupBy(p => p.Identificacion.Trim().ToUpper())
                     .Any(g => g.Count() > 1);
                 if (repetidos)
-                    throw new ValidacionException("Hay pasajeros con la misma identificación en una misma salida.");
+                    throw new ValidacionException("Hay pasajeros con la misma identificación en una misma salida");
             }
         }
 
         private static void ValidarSalidaReservable(Salida salida, Tour tour, DateTime ahora)
         {
             if (tour == null || !tour.Activo || !salida.Activa)
-                throw new ValidacionException("Una de las salidas seleccionadas ya no está disponible.");
+                throw new ConflictoException("Una de las salidas seleccionadas ya no se encuentra disponible");
             if (salida.ListaCerrada)
-                throw new ValidacionException("La lista de pasajeros de " + tour.Nombre + " ya fue cerrada.");
+                throw new ConflictoException("La lista de pasajeros de " + tour.Nombre + " ya cerro");
             if (salida.FechaHora <= ahora)
-                throw new ValidacionException("La salida de " + tour.Nombre + " ya no admite reservas porque ya pasó.");
+                throw new ConflictoException("La salida de " + tour.Nombre + " ya no admite reservas porque ya paso");
         }
-
         private static bool CumpleAnticipacion(DateTime fechaSalida, DateTime ahora)
         {
             return fechaSalida - ahora >= TimeSpan.FromHours(HorasMinimasCancelacion);

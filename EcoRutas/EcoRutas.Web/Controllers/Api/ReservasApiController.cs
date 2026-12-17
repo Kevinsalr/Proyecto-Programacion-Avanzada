@@ -1,11 +1,12 @@
-﻿using System.Collections.Generic;
-using System.Linq;
-using System.Web;
-using System.Web.Http;
-using EcoRutas.Service.DTOs;
+﻿using EcoRutas.Service.DTOs;
 using EcoRutas.Service.Exceptions;
 using EcoRutas.Web.Api.Filtros;
 using EcoRutas.Web.Models;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Web;
+using System.Web.Http;
 
 namespace EcoRutas.Web.Api
 {
@@ -18,7 +19,7 @@ namespace EcoRutas.Web.Api
         {
             if (modelo?.Lineas == null || !modelo.Lineas.Any()
                 || modelo.Lineas.Any(l => l?.Pasajeros == null || !l.Pasajeros.Any() || l.Pasajeros.Contains(null)))
-                throw new ValidacionException("Debe indicar los pasajeros de cada salida.");
+                throw new ValidacionException("Indicar los pasajeros de cada salida");
 
             List<ReservaLineaDto> lineas = modelo.Lineas.Select(l => new ReservaLineaDto
             {
@@ -31,14 +32,14 @@ namespace EcoRutas.Web.Api
             var id = Servicios.Reservas.Reservar(UsuarioId, lineas);
             CarritoSesion.Vaciar(new HttpSessionStateWrapper(HttpContext.Current.Session));
 
-            return Ok(new { id });
+            return Content(HttpStatusCode.Created, new { id, mensaje = "Reserva confirmada" });
         }
 
         [HttpPut, Route("detalles/{detalleId:int}/cancelar")]
         public IHttpActionResult Cancelar(int detalleId)
         {
             Servicios.Reservas.CancelarDetalle(detalleId, UsuarioId);
-            return Ok(new { mensaje = "Reserva cancelada." });
+            return Ok(new { mensaje = "Reserva cancelada" });
         }
     }
 }
