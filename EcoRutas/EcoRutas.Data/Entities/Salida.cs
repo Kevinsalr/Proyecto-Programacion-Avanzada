@@ -26,7 +26,7 @@ namespace EcoRutas.Data.Entities
         [Required]
         public string GuiaId { get; set; }
 
-        [Range(typeof(decimal), "0.01", "9999999")]
+        [Range(0.01, 9999999)]
         public decimal PrecioXPersona { get; set; }
 
         [Range(1, 500)]

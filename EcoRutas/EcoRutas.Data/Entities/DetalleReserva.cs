@@ -20,8 +20,9 @@ namespace EcoRutas.Data.Entities
         public int CantidadPasajeros { get; set; }
 
         [Display(Name = "Precio por persona")]
-        [Range(typeof(decimal), "0.01", "9999999")]
+        [Range(0.01, 9999999)]
         public decimal PrecioXPersona { get; set; }
+
 
         [Display(Name = "Estado")]
         public EstadoDetalle Estado { get; set; } = EstadoDetalle.Confirmada;
