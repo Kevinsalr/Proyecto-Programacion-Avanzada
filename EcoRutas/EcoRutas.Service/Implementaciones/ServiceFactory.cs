@@ -17,6 +17,9 @@ namespace EcoRutas.Service.Implementaciones
             Catalogo = new CatalogoService(uow);
             Guia = new GuiaService(uow);
             Usuarios = new UsuarioService(uow, userManager);
+            Dashboard = new DashboardService(uow);
+            Resenas = new ResenaService(uow, new Repositorio<Resena>(contexto));
+            Asistencia = new AsistenciaService(uow);
         }
 
         public ITourService Tours { get; }
@@ -25,5 +28,8 @@ namespace EcoRutas.Service.Implementaciones
         public ICatalogoService Catalogo { get; }
         public IGuiaService Guia { get; }
         public IUsuarioService Usuarios { get; }
+        public IDashboardService Dashboard { get; }
+        public IResenaService Resenas { get; }
+        public IAsistenciaService Asistencia { get; }
     }
 }

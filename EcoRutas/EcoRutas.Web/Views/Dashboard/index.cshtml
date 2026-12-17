@@ -1,0 +1,49 @@
+﻿@{
+    ViewBag.Title = "Dashboard";
+}
+
+<h2>Dashboard</h2>
+
+<div id="cargando" class="text-center my-4">
+    <div class="spinner-border" role="status"></div>
+</div>
+
+<div id="contenido" class="d-none">
+    <div class="row g-3 mb-4">
+        <div class="col-md"><div class="card card-body">Tours activos<h3 id="toursActivos"></h3></div></div>
+        <div class="col-md"><div class="card card-body">Salidas próximas<h3 id="salidasProximas"></h3></div></div>
+        <div class="col-md"><div class="card card-body">Reservas confirmadas<h3 id="reservasConfirmadas"></h3></div></div>
+        <div class="col-md"><div class="card card-body">Ingresos<h3 id="ingresos"></h3></div></div>
+        <div class="col-md"><div class="card card-body">Ocupación<h3 id="ocupacion"></h3></div></div>
+    </div>
+
+    <table class="table table-striped">
+        <thead><tr><th>Tour</th><th>Pasajeros</th></tr></thead>
+        <tbody id="filas"></tbody>
+    </table>
+</div>
+
+@section scripts {
+    <script>
+        EcoApi.get("api/dashboard")
+            .done(function (d) {
+                $("#toursActivos").text(d.toursActivos);
+                $("#salidasProximas").text(d.salidasProximas);
+                $("#reservasConfirmadas").text(d.reservasConfirmadas);
+                $("#ingresos").text(d.ingresos.toLocaleString("es-CR"));
+                $("#ocupacion").text(d.ocupacionPorcentaje + " %");
+
+                d.pasajerosPorTour.forEach(function (t) {
+                    $("<tr>")
+                        .append($("<td>").text(t.tour))
+                        .append($("<td>").text(t.pasajeros))
+                        .appendTo("#filas");
+                });
+
+                $("#contenido").removeClass("d-none");
+            })
+            .always(function () {
+                $("#cargando").addClass("d-none");
+            });
+    </script>
+}

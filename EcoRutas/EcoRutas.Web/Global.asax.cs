@@ -1,7 +1,9 @@
+using System.Web;
 using System.Web.Http;
 using System.Web.Mvc;
 using System.Web.Optimization;
 using System.Web.Routing;
+using System.Web.SessionState;
 using EcoRutas.Web.App_Start;
 
 namespace EcoRutas.Web
@@ -21,6 +23,15 @@ namespace EcoRutas.Web
 
             // Crear los roles iniciales del sistema.
             RoleConfig.CrearRoles();
+        }
+
+        // Activa la sesión en las peticiones /api.
+        protected void Application_PostAuthorizeRequest()
+        {
+            if (Request.AppRelativeCurrentExecutionFilePath.StartsWith("~/api"))
+            {
+                HttpContext.Current.SetSessionStateBehavior(SessionStateBehavior.Required);
+            }
         }
     }
 }

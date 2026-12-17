@@ -1,0 +1,54 @@
+﻿@{
+    ViewBag.Title = "Reseñas";
+}
+
+<h2>Reseñas pendientes</h2>
+
+<table class="table table-striped">
+    <thead>
+        <tr><th>Tour</th><th>Asociado</th><th>Nota</th><th>Comentario</th><th>Fecha</th><th>Acciones</th></tr>
+    </thead>
+    <tbody id="filas"></tbody>
+</table>
+<p id="vacio" class="d-none">No hay reseñas pendientes.</p>
+
+@section scripts {
+    <script>
+        function revisarVacio() {
+            $("#vacio").toggleClass("d-none", $("#filas tr").length > 0);
+        }
+
+        function boton(texto, clase, id, estado, fila) {
+            return $("<button type='button'>")
+                .addClass("btn btn-sm me-1 " + clase)
+                .text(texto)
+                .on("click", function () {
+                    fila.find("button").prop("disabled", true);
+                    EcoApi.put("api/resenas/" + id, { estado: estado })
+                        .done(function () {
+                            fila.remove();
+                            revisarVacio();
+                        })
+                        .fail(function () {
+                            fila.find("button").prop("disabled", false);
+                        });
+                });
+        }
+
+        EcoApi.get("api/resenas/pendientes").done(function (lista) {
+            lista.forEach(function (r) {
+                var fila = $("<tr>");
+                [r.tour, r.asociado, r.calificacion, r.comentario,
+                 new Date(r.fecha).toLocaleDateString("es-CR")].forEach(function (valor) {
+                    $("<td>").text(valor).appendTo(fila);
+                });
+                $("<td>")
+                    .append(boton("Aprobar", "btn-success", r.id, "Aprobada", fila))
+                    .append(boton("Rechazar", "btn-danger", r.id, "Rechazada", fila))
+                    .appendTo(fila);
+                fila.appendTo("#filas");
+            });
+            revisarVacio();
+        });
+    </script>
+}

@@ -32,3 +32,69 @@ var EcoApi = (function ($) {
         put: function (url, datos) { return llamar("PUT", url, datos); }
     };
 })(jQuery);
+
+// Agregar al carrito (detalle del tour)
+$(document).on("submit", "form[action$='/Carrito/Agregar']", function (e) {
+    e.preventDefault();
+    var form = $(this);
+    var boton = form.find("button[type='submit']").prop("disabled", true);
+
+    EcoApi.post("api/carrito", {
+        salidaId: Number(form.find("[name='salidaId']").val()),
+        cantidad: Number(form.find("[name='cantidad']").val())
+    })
+        .done(function () {
+            window.location.href = window.appBase + "Carrito";
+        })
+        .fail(function () {
+            boton.prop("disabled", false);
+        });
+});
+
+// Confirmar reserva
+$(document).on("submit", "form[action$='/Carrito/Confirmar']", function (e) {
+    if (e.isDefaultPrevented()) return;   // hay campos sin llenar
+    e.preventDefault();
+
+    var form = $(this);
+    var boton = form.find("button[type='submit']").prop("disabled", true);
+
+    var lineas = form.find(".card").map(function () {
+        var card = $(this);
+        return {
+            salidaId: Number(card.find("input[name$='.SalidaId']").val()),
+            pasajeros: card.find(".row").map(function () {
+                return {
+                    nombre: $(this).find("input[name$='.Nombre']").val(),
+                    identificacion: $(this).find("input[name$='.Identificacion']").val()
+                };
+            }).get()
+        };
+    }).get();
+
+    EcoApi.post("api/reservas", { lineas: lineas })
+        .done(function (r) {
+            window.location.href = window.appBase + "Reservas/Detalle/" + r.id;
+        })
+        .fail(function () {
+            boton.prop("disabled", false);
+        });
+});
+
+// Cancelar una salida reservada (Mis reservas)
+$(document).on("submit", "form[action$='/Reservas/Cancelar']", function (e) {
+    if (e.isDefaultPrevented()) return;   // el usuario no confirmó
+    e.preventDefault();
+
+    var form = $(this);
+    var boton = form.find("button[type='submit']").prop("disabled", true);
+    var id = Number(form.find("[name='detalleId']").val());
+
+    EcoApi.put("api/reservas/detalles/" + id + "/cancelar")
+        .done(function () {
+            window.location.reload();
+        })
+        .fail(function () {
+            boton.prop("disabled", false);
+        });
+});

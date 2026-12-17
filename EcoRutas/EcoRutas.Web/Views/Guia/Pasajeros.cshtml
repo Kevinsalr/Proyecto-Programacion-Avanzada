@@ -10,8 +10,16 @@
             @Model.FechaHora.ToString("dd/MM/yyyy HH:mm") · @Model.PuntoEncuentro
             · @Model.Pasajeros.Count de @Model.CupoMax pasajeros
         </span>
+        @if (Model.ListaCerrada)
+        {
+            <span class="badge bg-secondary">Lista cerrada</span>
+        }
     </div>
     <div class="no-imprimir">
+        @if (!Model.ListaCerrada)
+        {
+            <button type="button" id="cerrarLista" class="btn btn-danger">Cerrar lista</button>
+        }
         <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Imprimir lista</button>
         @Html.ActionLink("Mis salidas", "Index", null, new { @class = "btn btn-link" })
     </div>
@@ -45,10 +53,48 @@ else
                         <td>@p.Identificacion</td>
                         <td><code>@p.CodigoPase</code></td>
                         <td>@p.ReservadoPor</td>
-                        <td class="text-center">@(p.Asistio ? "Sí" : "—")</td>
+                        <td class="text-center">
+                            <input type="checkbox" class="form-check-input asistencia" data-codigo="@p.CodigoPase"
+                                   aria-label="Asistió @p.Nombre"
+                                   @(p.Asistio ? "checked" : "") @(Model.ListaCerrada ? "disabled" : "") />
+                        </td>
                     </tr>
                 }
             </tbody>
         </table>
     </div>
+}
+
+@section scripts {
+    <script>
+        $(".asistencia").on("change", function () {
+            var check = $(this).prop("disabled", true);
+            var marcado = check.prop("checked");
+
+            EcoApi.put("api/guia/salidas/@Model.SalidaId/asistencia", {
+                codigoPase: check.attr("data-codigo"),
+                asistio: marcado
+            })
+                .fail(function () {
+                    check.prop("checked", !marcado);   // se revierte si hubo error
+                })
+                .always(function () {
+                    check.prop("disabled", false);
+                });
+        });
+
+        $("#cerrarLista").on("click", function () {
+            if (!confirm("¿Cerrar la lista? Ya no se podrá cambiar la asistencia.")) return;
+
+            var boton = $(this).prop("disabled", true);
+
+            EcoApi.post("api/guia/salidas/@Model.SalidaId/cierre")
+                .done(function () {
+                    window.location.reload();
+                })
+                .fail(function () {
+                    boton.prop("disabled", false);
+                });
+        });
+    </script>
 }

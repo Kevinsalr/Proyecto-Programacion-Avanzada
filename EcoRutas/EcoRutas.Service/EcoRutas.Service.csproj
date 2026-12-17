@@ -57,19 +57,28 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="DTOs\AsistenciaDto.cs" />
     <Compile Include="DTOs\CatalogoPublicoDtos.cs" />
+    <Compile Include="DTOs\DashboardDto.cs" />
     <Compile Include="DTOs\GuiaDtos.cs" />
+    <Compile Include="DTOs\ResenaDtos.cs" />
     <Compile Include="DTOs\ReservaDtos.cs" />
     <Compile Include="DTOs\UsuarioDtos.cs" />
     <Compile Include="Exceptions\CatalogoDtos.cs" />
     <Compile Include="Exceptions\ExcepcionesNegocio.cs" />
+    <Compile Include="Implementaciones\AsistenciaService.cs" />
     <Compile Include="Implementaciones\CatalogoService.cs" />
+    <Compile Include="Implementaciones\DashboardService.cs" />
     <Compile Include="Implementaciones\GuiaService.cs" />
+    <Compile Include="Implementaciones\ResenaService.cs" />
     <Compile Include="Implementaciones\ReservaService.cs" />
     <Compile Include="Implementaciones\SalidaService.cs" />
     <Compile Include="Implementaciones\ServiceFactory.cs" />
     <Compile Include="Implementaciones\TourService.cs" />
     <Compile Include="Implementaciones\UsuarioService.cs" />
+    <Compile Include="Interfaces\IAsistenciaService.cs" />
+    <Compile Include="Interfaces\IDashboardService.cs" />
+    <Compile Include="Interfaces\IResenaService.cs" />
     <Compile Include="Interfaces\IServicios.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
