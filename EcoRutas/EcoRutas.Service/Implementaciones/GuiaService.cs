@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using EcoRutas.Data.Entities;
 using EcoRutas.Repository.Interfaces;
@@ -48,6 +49,7 @@ namespace EcoRutas.Service.Implementaciones
             if (salida.GuiaId != guiaId)
                 throw new AccesoDenegadoException("Esta salida no está asignada a usted.");
 
+            var ahora = DateTime.Now;
             var tour = _uow.Tours.ObtenerPorId(salida.TourId);
 
             var pasajeros = _uow.Pases.Consultar()
@@ -71,6 +73,8 @@ namespace EcoRutas.Service.Implementaciones
                 FechaHora = salida.FechaHora,
                 CupoMax = salida.CupoMax,
                 ListaCerrada = salida.ListaCerrada,
+                PuedeRegistrar = !salida.ListaCerrada && ahora.Date >= salida.FechaHora.Date,
+                PuedeCerrar = !salida.ListaCerrada && ahora >= salida.FechaHora,
                 Pasajeros = pasajeros
             };
         }

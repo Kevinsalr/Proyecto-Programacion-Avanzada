@@ -25,6 +25,8 @@ namespace EcoRutas.Service.DTOs
         public DateTime FechaHora { get; set; }
         public int CupoMax { get; set; }
         public bool ListaCerrada { get; set; }
+        public bool PuedeRegistrar { get; set; }
+        public bool PuedeCerrar { get; set; }
         public List<PasajeroListaDto> Pasajeros { get; set; } = new List<PasajeroListaDto>();
     }
 

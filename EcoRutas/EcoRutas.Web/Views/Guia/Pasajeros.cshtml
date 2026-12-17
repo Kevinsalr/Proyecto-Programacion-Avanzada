@@ -10,20 +10,33 @@
             @Model.FechaHora.ToString("dd/MM/yyyy HH:mm") · @Model.PuntoEncuentro
             · @Model.Pasajeros.Count de @Model.CupoMax pasajeros
         </span>
-        @if (Model.ListaCerrada)
+        @if (Model.Pasajeros.Any())
         {
-            <span class="badge bg-secondary">Lista cerrada</span>
+            <span id="contador" class="badge bg-info text-dark"></span>
         }
+        <span id="listaCerrada" class="badge bg-dark @(Model.ListaCerrada ? "" : "d-none")">Lista cerrada</span>
     </div>
     <div class="no-imprimir">
         @if (!Model.ListaCerrada)
         {
-            <button type="button" id="cerrarLista" class="btn btn-danger">Cerrar lista</button>
+            <button type="button" id="cerrarLista" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#modalCerrar"
+                    @(Model.PuedeCerrar ? "" : "disabled")>
+                Cerrar lista
+            </button>
         }
         <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Imprimir lista</button>
         @Html.ActionLink("Mis salidas", "Index", null, new { @class = "btn btn-link" })
     </div>
 </div>
+
+@if (!Model.ListaCerrada && !Model.PuedeRegistrar)
+{
+    <div class="alert alert-info">La asistencia se puede registrar a partir del día de la salida.</div>
+}
+else if (!Model.ListaCerrada && !Model.PuedeCerrar)
+{
+    <div class="alert alert-info">La lista se puede cerrar a partir de la hora de la salida.</div>
+}
 
 @if (!Model.Pasajeros.Any())
 {
@@ -40,6 +53,7 @@ else
                     <th>Identificación</th>
                     <th>Código de pase</th>
                     <th>Reservado por</th>
+                    <th>Estado</th>
                     <th class="text-center">Asistió</th>
                 </tr>
             </thead>
@@ -53,10 +67,14 @@ else
                         <td>@p.Identificacion</td>
                         <td><code>@p.CodigoPase</code></td>
                         <td>@p.ReservadoPor</td>
+                        <td>
+                            <span class="badge estado"></span>
+                            <span class="spinner-border spinner-border-sm d-none" role="status" aria-label="Guardando"></span>
+                        </td>
                         <td class="text-center">
                             <input type="checkbox" class="form-check-input asistencia" data-codigo="@p.CodigoPase"
                                    aria-label="Asistió @p.Nombre"
-                                   @(p.Asistio ? "checked" : "") @(Model.ListaCerrada ? "disabled" : "") />
+                                   @(p.Asistio ? "checked" : "") @(Model.PuedeRegistrar ? "" : "disabled") />
                         </td>
                     </tr>
                 }
@@ -65,35 +83,94 @@ else
     </div>
 }
 
+<div class="modal fade" id="modalCerrar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Cerrar lista</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p>
+                    Presentes: <span id="presentes" class="badge bg-success"></span>
+                    Ausentes: <span id="ausentes" class="badge bg-warning text-dark"></span>
+                </p>
+                ¿Seguro que desea cerrar la lista? Ya no se podrá cambiar la asistencia.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" id="confirmarCierre" class="btn btn-danger">
+                    <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                    Cerrar lista
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section scripts {
     <script>
+        var cerrada = @(Model.ListaCerrada ? "true" : "false");
+
+        function actualizarLista() {
+            var total = $(".asistencia").length;
+            var presentes = $(".asistencia:checked").length;
+
+            $(".asistencia").each(function () {
+                var presente = $(this).prop("checked");
+                $(this).closest("tr").find(".estado")
+                    .toggleClass("bg-success", presente)
+                    .toggleClass("bg-warning text-dark", !presente && cerrada)
+                    .toggleClass("bg-secondary", !presente && !cerrada)
+                    .text(presente ? "Presente" : cerrada ? "Ausente" : "Pendiente");
+            });
+
+            $("#contador").text(presentes + " de " + total + " presentes");
+            $("#presentes").text(presentes);
+            $("#ausentes").text(total - presentes);
+        }
+
+        actualizarLista();
+
         $(".asistencia").on("change", function () {
             var check = $(this).prop("disabled", true);
             var marcado = check.prop("checked");
+            var spinner = check.closest("tr").find(".spinner-border").removeClass("d-none");
 
             EcoApi.put("api/guia/salidas/@Model.SalidaId/asistencia", {
                 codigoPase: check.attr("data-codigo"),
                 asistio: marcado
             })
+                .done(function (r) {
+                    EcoApi.avisar(r.mensaje);
+                })
                 .fail(function () {
                     check.prop("checked", !marcado);   // se revierte si hubo error
                 })
                 .always(function () {
-                    check.prop("disabled", false);
+                    check.prop("disabled", cerrada);
+                    spinner.addClass("d-none");
+                    actualizarLista();
                 });
         });
 
-        $("#cerrarLista").on("click", function () {
-            if (!confirm("¿Cerrar la lista? Ya no se podrá cambiar la asistencia.")) return;
-
+        $("#confirmarCierre").on("click", function () {
             var boton = $(this).prop("disabled", true);
+            var spinner = boton.find(".spinner-border").removeClass("d-none");
 
             EcoApi.post("api/guia/salidas/@Model.SalidaId/cierre")
-                .done(function () {
-                    window.location.reload();
+                .done(function (r) {
+                    cerrada = true;
+                    $(".asistencia").prop("disabled", true);
+                    $("#cerrarLista").remove();
+                    $("#listaCerrada").removeClass("d-none");
+                    actualizarLista();
+                    EcoApi.avisar(r.mensaje);
                 })
-                .fail(function () {
+                .always(function () {
                     boton.prop("disabled", false);
+                    spinner.addClass("d-none");
+                    bootstrap.Modal.getInstance($("#modalCerrar")[0]).hide();
                 });
         });
     </script>

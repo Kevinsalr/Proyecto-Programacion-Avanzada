@@ -1,11 +1,19 @@
-var EcoApi = (function ($) {
+Ôªøvar EcoApi = (function ($) {
     var mensajes = {
-        400: "Datos inv·lidos.",
-        401: "Tu sesiÛn expirÛ. Inicia sesiÛn nuevamente.",
-        403: "No tienes permiso para esta acciÛn.",
-        404: "No se encontrÛ el recurso.",
+        400: "Datos inv√°lidos.",
+        401: "Tu sesi√≥n expir√≥. Inicia sesi√≥n nuevamente.",
+        403: "No tienes permiso para esta acci√≥n.",
+        404: "No se encontr√≥ el recurso.",
         409: "Conflicto: los datos cambiaron."
     };
+
+    function avisar(mensaje, clase) {
+        var aviso = $("#aviso")
+            .removeClass("text-bg-success text-bg-danger")
+            .addClass(clase || "text-bg-success");
+        aviso.find(".toast-body").text(mensaje);
+        bootstrap.Toast.getOrCreateInstance(aviso[0]).show();
+    }
 
     function llamar(metodo, url, datos) {
         return $.ajax({
@@ -21,15 +29,16 @@ var EcoApi = (function ($) {
         }).fail(function (xhr) {
             var mensaje = (xhr.responseJSON && xhr.responseJSON.mensaje)
                 || mensajes[xhr.status]
-                || "OcurriÛ un error inesperado.";
-            alert("Error " + xhr.status + ": " + mensaje);
+                || "Ocurri√≥ un error inesperado.";
+            avisar("Error " + xhr.status + ": " + mensaje, "text-bg-danger");
         });
     }
 
     return {
         get: function (url) { return llamar("GET", url); },
         post: function (url, datos) { return llamar("POST", url, datos); },
-        put: function (url, datos) { return llamar("PUT", url, datos); }
+        put: function (url, datos) { return llamar("PUT", url, datos); },
+        avisar: avisar
     };
 })(jQuery);
 
@@ -83,7 +92,7 @@ $(document).on("submit", "form[action$='/Carrito/Confirmar']", function (e) {
 
 // Cancelar una salida reservada (Mis reservas)
 $(document).on("submit", "form[action$='/Reservas/Cancelar']", function (e) {
-    if (e.isDefaultPrevented()) return;   // el usuario no confirmÛ
+    if (e.isDefaultPrevented()) return;   // el usuario no confirm√≥
     e.preventDefault();
 
     var form = $(this);

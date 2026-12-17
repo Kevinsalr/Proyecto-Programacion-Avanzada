@@ -19,7 +19,7 @@ namespace EcoRutas.Service.Implementaciones
             var salida = ObtenerSalidaAbierta(salidaId, guiaId);
 
             if (DateTime.Now.Date < salida.FechaHora.Date)
-                throw new ConflictoException("La asistencia solo puede ser resgitrada el dia de la salida");
+                throw new ConflictoException("La asistencia solo puede ser registrada el día de la salida");
             var pase = _uow.Pases.Consultar().FirstOrDefault(p =>
                 p.Codigo == codigoPase && p.DetalleReserva.SalidaId == salidaId);
 
@@ -27,7 +27,7 @@ namespace EcoRutas.Service.Implementaciones
                 throw new NoEncontradoException("El pase no pertenece a esta salida");
 
             if (pase.Anulado)
-                throw new ConflictoException("El pase esta anulado");
+                throw new ConflictoException("El pase está anulado");
             pase.Asistio = asistio;
             _uow.Guardar();
         }
